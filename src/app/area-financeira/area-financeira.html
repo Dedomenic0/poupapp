@@ -1,0 +1,10 @@
+<div class="area-financeira">
+  <app-saldo class="saldo" [saldo]="saldo" />
+  <app-transacoes 
+    class="transacoes" 
+    [transacoes]="transacoes()" 
+    (transaCriada)="processarTransacao($event)" 
+    [contas]="contas()"
+  />
+  <app-contas class="contas" [contas]="contas()" (novaContaCriada)="processarConta($event)" />
+</div>
