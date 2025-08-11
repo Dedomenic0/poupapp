@@ -1,4 +1,4 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, computed, output, signal } from '@angular/core';
 import { Contas } from "./contas/contas";
 import { Transacoes } from "./transacoes/transacoes";
 import { Saldo } from "./saldo/saldo";
@@ -57,7 +57,7 @@ saldo = 70;
     },
   ]);
 
-  contas = signal<IConta[]>([
+  contasComSaldoInicial = signal<IConta[]>([
     {
       nome: 'Anybank',
       saldo: 1000,
@@ -72,11 +72,44 @@ saldo = 70;
     },
   ]);
 
+  contas = computed(() => {
+    return this.contasComSaldoInicial().map((conta) => {
+      const saldoAtualizado = this.calculaSaldoAtualizado(conta);
+
+      return { ...conta, saldo: saldoAtualizado };
+    })
+  })
+
+  calculaSaldoAtualizado(contaInicial: IConta) {
+    const transacoesDaConta = this.transacoes().filter((transacao) => {
+      return transacao.conta === contaInicial.nome;
+    });
+
+    const novoSaldo = transacoesDaConta.reduce((acc, transacao) => {
+      switch (transacao.tipo) {
+        case TipoTransacao.DEPOSITO:
+          return acc + transacao.valor;
+
+        case TipoTransacao.SAQUE:
+          return acc - transacao.valor;
+        
+        case TipoTransacao.ENVIO:
+          return acc - transacao.valor;
+        
+        default:
+          transacao.tipo satisfies never;
+          throw new Error("Tipo de transação não identificado.")
+      }
+    }, contaInicial.saldo)
+
+    return novoSaldo;
+  }
+
   processarTransacao(transacao: ITransacao) {
     this.transacoes.update((transacoes) => [transacao, ...transacoes])
   }
 
   processarConta(conta: IConta) {
-    this.contas.update((contas) => [conta, ...contas])
+    this.contasComSaldoInicial.update((contas) => [conta, ...contas])
   }
 }
